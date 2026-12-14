@@ -1,14 +1,16 @@
 {
   "integration": "agy",
-  "version": "0.11.9.dev0",
-  "installed_at": "2026-06-26T12:54:19.739650+00:00",
+  "version": "1.5.1.dev0",
+  "installed_at": "2026-12-12T18:59:47.053046+00:00",
   "files": {
-    ".agents/skills/speckit-analyze/SKILL.md": "8bb3a57161edb3fc9be7513edb827226dedf815d9c038b34b86a2a65445418db",
-    ".agents/skills/speckit-clarify/SKILL.md": "bec962cc9b4fbb31d7f1404aa366f602fe6e8c719e14077752a6b23a9e885012",
-    ".agents/skills/speckit-constitution/SKILL.md": "87f247a2e947b44f9248491dcbedbfc650d095dde6498938b6be7a413b418d5e",
-    ".agents/skills/speckit-implement/SKILL.md": "fa01c8ab6a8d54c88acd583bbaf297f2d696286698c7acc2d3a71774cdd4d45c",
-    ".agents/skills/speckit-plan/SKILL.md": "9d92d6085b92b4203e14d0c1d76e3da5ba43a91a2c4468df07dbc7a5da69f4b9",
-    ".agents/skills/speckit-specify/SKILL.md": "73518d4f228a59621e96c7787051057afd389d0978b73ac7e7721991df6b3f87",
-    ".agents/skills/speckit-tasks/SKILL.md": "4f2c11ce2d2e73ef0f68bf8934ec7ac8498cb57b4907c6c37c0ca467ac397f00"
+    ".agents/skills/speckit-analyze/SKILL.md": "386f460f1266fb6b273ff8ffe0e6456947aa3b1bec2ea4193fc0286c700e9941",
+    ".agents/skills/speckit-clarify/SKILL.md": "b11d709388dfb7ea561d224aeca3645c85e83766a3c6e24d5013fe2c7107d008",
+    ".agents/skills/speckit-constitution/SKILL.md": "c64805ae968502d10461c94436c9d7dc8ff1fd8308f593112b42f7737e5f68e6",
+    ".agents/skills/speckit-implement/SKILL.md": "ac4d08826c6655b20f358c9798f45bf608e31d6896a7804f96b80d67e82e7ccd",
+    ".agents/skills/speckit-converge/SKILL.md": "40130e88f447014ddfe25973b267ff47d6613cc7c41de1078fd83a005aa2b91b",
+    ".agents/skills/speckit-plan/SKILL.md": "d2f4e640b0d71de67883e2bdbbfcecb30eb12cb039a8787066935ec8e947463f",
+    ".agents/skills/speckit-checklist/SKILL.md": "0c59d6358af631a443a0bc9320159a021f2f1cbefa3c548c4d4f1551e837b804",
+    ".agents/skills/speckit-specify/SKILL.md": "45825d03bdbe5a12027522bb99f4e2e53fb20df625f1959595354a8a4a4c1281",
+    ".agents/skills/speckit-tasks/SKILL.md": "38333b9fca316a3fe079380f16278b079cfe9094bcdfee69650423c1d66a3801"
   }
 }
