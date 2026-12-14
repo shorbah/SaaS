@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Master Foundation Mechanical Approval & Anti-Drift Gate (v6.5.1)
+ * Master Foundation Mechanical Approval & Anti-Drift Gate (v7.0.0)
  * - Signature-first, fail-closed RFC 8785 Canonical JSON verification (Ed25519 / RSA / HMAC).
  * - Zero shell execution (execFileSync only) to eliminate command injection and Windows escaping bugs.
  * - Strict Scope validation with explicit signed guardrail override (`allow_guardrails: true`).
- * - Spec archive lifecycle (`specs/archive/**`) preventing 7-day expiry lockouts after merge.
+ * - Spec archive lifecycle (`specs/archive/**`) preventing expiry lockouts after merge.
  * - Encrypted Ed25519 private key generation & signing via passphrase (TTY or env var).
  */
 import fs from 'node:fs';
@@ -20,8 +20,13 @@ const CWD = process.cwd();
 
 export const GUARDRAIL_PATTERNS = [
   '.githooks/**',
+  '.agents/hooks.json',
+  'scripts/hooks/**',
   'scripts/check-approval.mjs',
   'scripts/test-check-approval.mjs',
+  'scripts/test-hooks.mjs',
+  'scripts/skill-lint.mjs',
+  'scripts/generate-bundle.mjs',
   '.github/workflows/**',
   '.github/CODEOWNERS',
   '.mf/**',
@@ -126,7 +131,7 @@ export function isArchivedSpec(approvalPath, root = CWD) {
   return rel(approvalPath, root).startsWith('specs/archive/');
 }
 
-export function globToRegex(glob) {
+export function globToRegex(glob, opts = {}) {
   const norm = glob.replace(/\\/g, '/').trim();
   let reStr = '^';
   for (let i = 0; i < norm.length; i++) {
@@ -149,15 +154,16 @@ export function globToRegex(glob) {
     }
   }
   reStr += '$';
-  return new RegExp(reStr);
+  const caseInsensitive = opts.caseInsensitive ?? (process.platform === 'win32');
+  return new RegExp(reStr, caseInsensitive ? 'i' : '');
 }
 
-export function matchAnyGlob(patterns, filePath) {
+export function matchAnyGlob(patterns, filePath, opts = {}) {
   if (!patterns || !Array.isArray(patterns) || patterns.length === 0) return false;
   const normPath = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
   for (const p of patterns) {
     const normP = p.replace(/\\/g, '/').replace(/^\.\//, '');
-    if (globToRegex(normP).test(normPath)) return true;
+    if (globToRegex(normP, opts).test(normPath)) return true;
   }
   return false;
 }
@@ -373,7 +379,7 @@ function walk(dir, predicate) {
   return out;
 }
 
-const findApprovalFiles = (dir) => walk(dir, (n) => n === 'APPROVAL.json');
+export const findApprovalFiles = (dir) => walk(dir, (n) => n === 'APPROVAL.json');
 const findSpecFiles = (dir) => walk(dir, (n) => n !== 'APPROVAL.json');
 
 function readMaskedPassphrase(promptLabel) {
@@ -446,7 +452,7 @@ function resolveExpectedRepoId(root) {
   return path.basename(root);
 }
 
-function verifySignatureStep(data, relApproval, allowedSigners, allowUnsigned) {
+function verifySignatureStep(data, relApproval, allowedSigners, allowUnsigned, allowedAlgs = null) {
   if (!allowedSigners) {
     if (allowUnsigned) return { ok: true };
     return {
@@ -474,6 +480,12 @@ function verifySignatureStep(data, relApproval, allowedSigners, allowUnsigned) {
 
   const pubKey = signerConfig.publicKey || signerConfig.secret;
   const alg = signerConfig.alg || sigObj.alg || 'ed25519';
+  if (Array.isArray(allowedAlgs) && !allowedAlgs.includes(alg)) {
+    return {
+      ok: false,
+      error: `[check-approval] DISALLOWED SIGNATURE ALGORITHM "${alg}" in ${relApproval} (allowed: ${allowedAlgs.join(', ')}).`
+    };
+  }
   if (!verifyCanonical(data, sigObj.value, pubKey, alg)) {
     return {
       ok: false,
@@ -484,7 +496,7 @@ function verifySignatureStep(data, relApproval, allowedSigners, allowUnsigned) {
   return { ok: true, approver };
 }
 
-function verifyApprovalRecord(approvalPath, ctx) {
+export function verifyApprovalRecord(approvalPath, ctx) {
   const relApproval = rel(approvalPath, ctx.root);
   const archived = isArchivedSpec(approvalPath, ctx.root);
   const errors = [];
@@ -497,7 +509,7 @@ function verifyApprovalRecord(approvalPath, ctx) {
   }
 
   // 1. Signature verification FIRST before trusting any payload field
-  const sigCheck = verifySignatureStep(data, relApproval, ctx.allowedSigners, ctx.allowUnsigned);
+  const sigCheck = verifySignatureStep(data, relApproval, ctx.allowedSigners, ctx.allowUnsigned, ctx.allowedAlgs);
   if (!sigCheck.ok) {
     return { ok: false, archived, data, errors: [sigCheck.error] };
   }
@@ -544,7 +556,12 @@ function verifyApprovalRecord(approvalPath, ctx) {
   }
 
   // 5. Base commit validation (execFileSync — zero shell invocation)
-  if (data.base_commit && fs.existsSync(path.join(ctx.root, '.git')) && process.env.STRICT_BASE_CHECK !== 'false') {
+  if (
+    !ctx.skipBaseCommitCheck &&
+    data.base_commit &&
+    fs.existsSync(path.join(ctx.root, '.git')) &&
+    process.env.STRICT_BASE_CHECK !== 'false'
+  ) {
     if (!isValidCommitSha(data.base_commit)) {
       return {
         ok: false,

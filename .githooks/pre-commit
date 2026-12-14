@@ -1,11 +1,31 @@
 #!/bin/sh
-# Master Foundation Mechanical Gate - Pre-commit Hook (v6.5.1)
+# Master Foundation Mechanical Gate - Path-Filtered Pre-commit Hook (v7.0.0)
 
-# 1. Run regression tests for gate itself
-node scripts/test-check-approval.mjs
-if [ $? -ne 0 ]; then
-  echo "\n[ERROR] Commit blocked: Gate regression tests failed!\n"
-  exit 1
+STAGED_FILES=$(git diff --cached --name-only)
+
+# 1. Path-filtered fast local test execution (full suite always runs in GitHub Actions CI)
+if echo "$STAGED_FILES" | grep -qE '^(scripts/check-approval\.mjs|scripts/test-check-approval\.mjs|scripts/generate-bundle\.mjs|\.githooks/|\.mf/|AGENTS\.md|CLAUDE\.md|\.cursorrules|\.windsurfrules|\.cursor/rules/|\.github/copilot-instructions\.md)'; then
+  node scripts/test-check-approval.mjs
+  if [ $? -ne 0 ]; then
+    echo "\n[ERROR] Commit blocked: Gate regression tests failed!\n"
+    exit 1
+  fi
+fi
+
+if echo "$STAGED_FILES" | grep -qE '^(\.agents/hooks\.json|scripts/hooks/|scripts/test-hooks\.mjs|scripts/check-approval\.mjs)'; then
+  node scripts/test-hooks.mjs
+  if [ $? -ne 0 ]; then
+    echo "\n[ERROR] Commit blocked: Runtime hook Red-Team tests failed!\n"
+    exit 1
+  fi
+fi
+
+if echo "$STAGED_FILES" | grep -qE '^(\.agents/skills/master-foundation/|skills/master-foundation/|scripts/skill-lint\.mjs|AGENTS\.md)'; then
+  node scripts/skill-lint.mjs
+  if [ $? -ne 0 ]; then
+    echo "\n[ERROR] Commit blocked: skill-lint failed!\n"
+    exit 1
+  fi
 fi
 
 # 2. Check that every touched spec folder has an APPROVAL.json record
@@ -21,7 +41,7 @@ for dir in $STAGED_SPECS; do
   fi
 done
 
-# 3. Verify approvals, decisions, strict scope (staged changes only), and anti-drift
+# 3. Always verify approvals, decisions, strict scope (staged changes only), and anti-drift
 node scripts/check-approval.mjs --strict-scope --staged-only
 RESULT=$?
 if [ $RESULT -ne 0 ]; then

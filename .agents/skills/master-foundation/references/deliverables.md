@@ -1,23 +1,19 @@
-# المخرجات غير البرمجية: مستندات وعروض وملفات
+# Non-Code Deliverables (Documents, Decks, Spreadsheets, PDFs)
 
-## 1. قبل البدء (حد أدنى من الاستيضاح)
+Route standalone non-code deliverables directly here and to the specialist skill in `skills-map.md`; skip software TDD and DB workflows unless code is also being developed.
 
-استخرج من الطلب المعلومات المتاحة بالفعل: الجمهور والغرض، الإجراء المطلوب من القارئ، الصيغة النهائية، اللغة والاتجاه، الهوية البصرية والمصادر. لا تكرر سؤالاً أجاب عنه المستخدم ولا تسأل أسئلة لمجرد اكتمال نموذج. إذا غابت معلومة يمكن افتراضها بأمان، اذكر الافتراض وابدأ. اسأل سؤالاً واحداً فقط إذا كان غياب المعلومة سيغيّر الناتج مادياً.
+## 1. Scope & Clarification
 
-## 2. القواعد
+Extract audience, goal, deliverable format, language/direction (`RTL`/`LTR`), brand guidelines, and sources from the prompt. State safe defaults and proceed; ask only if a missing fact would materially alter the output.
 
-- **لا تختلق حقائق أو أرقاماً أو اقتباسات أو مصادر.** ما لا تعرفه اتركه علامة واضحة `[يحتاج تأكيد]` أو اسأل.
-- تحقق من الحقائق المتغيرة عبر بحث أو مصدر المطور، واذكر المصدر.
-- البنية أولاً: مخطط/هيكل قصير، ثم الصياغة.
-- **العروض**: فكرة واحدة لكل شريحة، عنوان يعبّر عن الخلاصة، نص قليل، بيانات بمخططات مقروءة، اتساق مع الهوية.
-- **المستندات**: عناوين متدرجة، ملخص تنفيذي للطويل، جداول للمقارنات.
-- لا تدرج بيانات سرية أو شخصية دون مبرر وموافقة.
+## 2. Authoring Standards
 
-## 3. التحقق
+- **Zero fabrication:** Never invent facts, metrics, quotes, or citations. Mark unknowns `[Needs Confirmation]` or ask; verify mutable facts against live sources and cite them.
+- **Structure first:** Outline hierarchy before drafting.
+- **Presentations:** One key idea per slide, takeaway-driven titles, minimal text, readable charts, brand consistency.
+- **Documents:** Clear heading hierarchy, executive summary for long docs, comparison tables where helpful.
+- **Privacy:** Exclude secrets and unnecessary personal data.
 
-- افتح/صيّر الملف الناتج فعلاً وافحص: عدم قص النص، الاتجاه (RTL)، الخطوط، الصور، الجداول.
-- اذكر ما تحققت منه وما لم تتحقق منه.
+## 3. Verification
 
-## 4. التوجيه للمهارات
-
-انظر `skills-map.md` (docx/pptx/xlsx/pdf وغيرها).
+Render and inspect the actual output file for text clipping, RTL layout integrity, fonts, images, and table alignment. Explicitly report what was verified and what was not.
