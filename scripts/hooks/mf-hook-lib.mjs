@@ -474,17 +474,15 @@ export function isGitIgnored(root, relPath) {
 }
 
 export function matchGuardrailPath(relPath) {
-  return matchAnyGlob(GUARDRAIL_PATTERNS, relPath, { caseInsensitive: process.platform === 'win32' });
+  return matchAnyGlob(GUARDRAIL_PATTERNS, relPath, { caseInsensitive: true });
 }
 
 export function isSealedSpecFile(relPath, validApprovals) {
-  const normTarget = relPath.replace(/\\/g, '/').replace(/^\.\//, '');
-  const cmpTarget = process.platform === 'win32' ? normTarget.toLowerCase() : normTarget;
+  const cmpTarget = relPath.replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
   for (const { data } of validApprovals) {
     const hashes = data.spec_hashes || data.files || {};
     for (const sealed of Object.keys(hashes)) {
-      const normSealed = sealed.replace(/\\/g, '/').replace(/^\.\//, '');
-      const cmpSealed = process.platform === 'win32' ? normSealed.toLowerCase() : normSealed;
+      const cmpSealed = sealed.replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
       if (cmpTarget === cmpSealed) return true;
     }
   }
