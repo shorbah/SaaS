@@ -1,47 +1,35 @@
-# سجل القرارات (ADR) والتعلم المنضبط
+# Architecture Decision Records (ADR) & Disciplined Learning
 
-## الغرض
+## Purpose
 
-حفظ القرارات التي تؤثر على عمل الوكيل مستقبلاً، لا نصوص الطلبات ولا التعديلات الروتينية.
+Capture durable decisions that guide future agent and engineering behavior — not raw prompts or routine edits.
 
-## المسار والصيغة
+## Location & Format
 
-استخدم سجلّاً موجزاً واحداً في المشروع: `docs/decisions/DECISIONS.md`. أضف القرارات المعتمدة فقط، بملخص قصير للسياق والقرار والسبب والأثر، واجعل الأحدث في الأعلى. لا تقرأ السجل كاملاً في كل مهمة؛ راجع منه ما يرتبط مباشرة بالتغيير الحالي.
+Maintain a concise optional log at `docs/decisions/DECISIONS.md` (newest entry on top: context, decision, rationale, impact). Read only entries relevant to the current task.
 
-أنشئ ملف Markdown مستقلاً بصيغة `docs/decisions/NNNN-short-title.md` فقط عندما يكون القرار معمارياً كبيراً، أو يمس الأمان/البيانات، أو يحتاج شرحاً مفصلاً ليُفهم لاحقاً. يمكن أن يتضمن سجل `DECISIONS.md` رابطاً إلى هذا الملف.
+Create a standalone ADR at `docs/decisions/NNNN-short-title.md` only for major architectural, security, or data decisions needing deeper rationale, and link it from `DECISIONS.md`:
 
 ```markdown
-# NNNN — عنوان القرار
-- التاريخ: 2026-10-27
-- النوع: architectural_correction | design_decision | lesson_learned
-- الحالة: مقترح | معتمد | مُلغى بـ NNNN
+# NNNN — Decision Title
+- Date: YYYY-MM-DD
+- Type: architectural_correction | design_decision | lesson_learned
+- Status: proposed | accepted | superseded-by-NNNN
 
-## السياق
-ما المشكلة أو التصحيح؟
-
-## القرار
-ما الذي اعتُمد؟
-
-## السبب والبدائل
-لماذا؟ وما الذي رُفض؟
-
-## الأثر
-على أي ميزات/ملفات؟ وما القاعدة المستخلصة للمستقبل؟
+## Context / Decision / Rationale & Alternatives / Impact
 ```
 
-## متى يُكتب قرار
+## When to Record
 
-أضف سطراً موجزاً إلى `DECISIONS.md` عندما:
+Record a concise entry when:
+1. The developer corrects a recurring architectural direction or rule.
+2. A lasting technical trade-off is settled.
+3. A recurring pitfall or vulnerability class is discovered (or an explicit non-sensitive `skip-gate` exception is granted: developer ID, reason, timestamp, scope).
 
-1. يصحح المطور توجهاً معمارياً أو قاعدة متكررة.
-2. تُحسم مفاضلة تقنية لها أثر مستقبلي.
-3. تُكتشف ثغرة أو مشكلة متكررة تستحق تذكّرها.
+Do **not** log typos, routine edits, run commands, verbatim prompts, secrets, or PII.
 
-أنشئ ADR مستقلاً فقط إذا كان القرار كبيراً أو معقداً بما يستحق التفصيل. **لا توثّق** الإملاء أو التعديلات الروتينية أو أوامر التشغيل أو نص الطلبات الحرفي أو الأسرار أو البيانات الشخصية.
+## Learning Protocol (Human-Initiated Only)
 
-## بروتوكول التعلم (بطلب بشري فقط)
-
-1. لا تستنتج قواعد جديدة تلقائياً ولا تعدّل قواعد المهارة من تلقاء نفسك.
-2. عند طلب "تعلّم من القرارات"، راجع الإدخالات المرتبطة والحديثة فقط، ثم اقترح قواعد قابلة لإعادة الاستخدام.
-3. لا يُضاف شيء إلى `AGENTS.md` أو قواعد المشروع إلا بموافقة المطور.
-4. اجعل القواعد قصيرة وغير مكررة؛ ادمج المتشابه منها بدلاً من زيادة العدد.
+1. Never auto-modify skill rules or `AGENTS.md` without approval.
+2. When asked to learn from decisions, inspect relevant recent entries and propose concise, reusable rule updates.
+3. Merge overlapping rules rather than inflating rule count; apply only after developer approval.

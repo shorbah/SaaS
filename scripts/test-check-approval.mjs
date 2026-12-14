@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Master Foundation Gate & Anti-Drift Regression Test Suite (v6.5.1)
+ * Master Foundation Gate & Anti-Drift Regression Test Suite (v7.0.0)
  * Zero external dependencies. Runs on Node.js 18+. Exit 1 on any failure.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -10,9 +10,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import * as checkApproval from './check-approval.mjs';
 import {
   canonicalize,
-  checkStrictScope
+  checkStrictScope,
+  globToRegex,
+  matchAnyGlob
 } from './check-approval.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -452,15 +455,105 @@ testCase('modification_outside_allowed_paths_rejected', () => {
 
 testCase('guardrail_files_blocked_even_with_wildcard_allowed_paths', () => {
   const errors = checkStrictScope(tmp, ['**'], {
-    files: ['.mf/allowed_signers.json', '.githooks/pre-commit', 'AGENTS.md', 'scripts/test-check-approval.mjs'],
+    files: [
+      '.mf/allowed_signers.json',
+      '.githooks/pre-commit',
+      'AGENTS.md',
+      'scripts/test-check-approval.mjs',
+      '.agents/hooks.json',
+      'scripts/hooks/mf-pretool-guard.mjs',
+      'scripts/test-hooks.mjs',
+      'scripts/skill-lint.mjs',
+      'scripts/generate-bundle.mjs'
+    ],
     checkGit: false
   });
   return (
     errors.some((e) => e.includes('.mf/allowed_signers.json') && e.includes('guardrail')) &&
     errors.some((e) => e.includes('.githooks/pre-commit') && e.includes('guardrail')) &&
     errors.some((e) => e.includes('AGENTS.md') && e.includes('guardrail')) &&
-    errors.some((e) => e.includes('scripts/test-check-approval.mjs') && e.includes('guardrail'))
+    errors.some((e) => e.includes('scripts/test-check-approval.mjs') && e.includes('guardrail')) &&
+    errors.some((e) => e.includes('.agents/hooks.json') && e.includes('guardrail')) &&
+    errors.some((e) => e.includes('scripts/hooks/mf-pretool-guard.mjs') && e.includes('guardrail')) &&
+    errors.some((e) => e.includes('scripts/test-hooks.mjs') && e.includes('guardrail')) &&
+    errors.some((e) => e.includes('scripts/skill-lint.mjs') && e.includes('guardrail')) &&
+    errors.some((e) => e.includes('scripts/generate-bundle.mjs') && e.includes('guardrail'))
   );
+});
+
+testCase('v7_exports_findApprovalFiles_and_verifyApprovalRecord_with_skipBaseCommitCheck', () => {
+  if (typeof checkApproval.findApprovalFiles !== 'function') {
+    return 'findApprovalFiles is not exported';
+  }
+  if (typeof checkApproval.verifyApprovalRecord !== 'function') {
+    return 'verifyApprovalRecord is not exported';
+  }
+
+  initGitRepo(tmp);
+  const { privPath } = setupEd25519Signer('lead_dev', tmp);
+  const fakeSha = 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef';
+  const sealed = sealSigned({
+    privPath,
+    extraArgs: ['--base-commit', fakeSha, '--allow-guardrails'],
+    allowedPaths: 'scripts/hooks/**'
+  });
+  if (sealed.status !== 0) return `seal failed: ${sealed.stderr}`;
+
+  const found = checkApproval.findApprovalFiles(path.join(tmp, 'specs'));
+  if (found.length !== 1 || !found[0].endsWith('APPROVAL.json')) {
+    return `findApprovalFiles unexpected result: ${JSON.stringify(found)}`;
+  }
+
+  const allowedSigners = checkApproval.loadAllowedSigners(tmp);
+  // Without skipBaseCommitCheck, nonexistent base_commit fails
+  const strictVerdict = checkApproval.verifyApprovalRecord(found[0], {
+    root: tmp,
+    allowedSigners,
+    allowUnsigned: false,
+    quiet: true
+  });
+  if (strictVerdict.ok) return 'expected failure when base_commit is missing in git history';
+
+  // With skipBaseCommitCheck: true, valid Ed25519 signature + intact hashes pass
+  const fastVerdict = checkApproval.verifyApprovalRecord(found[0], {
+    root: tmp,
+    allowedSigners,
+    allowUnsigned: false,
+    skipBaseCommitCheck: true,
+    quiet: true
+  });
+  if (!fastVerdict.ok || fastVerdict.data?.allow_guardrails !== true) {
+    return `expected fastVerdict.ok === true, got: ${JSON.stringify(fastVerdict)}`;
+  }
+
+  // Tampering must still fail even with skipBaseCommitCheck: true
+  writeTmp(`${SPEC}/spec.md`, '# tampered after seal\n');
+  const tamperedVerdict = checkApproval.verifyApprovalRecord(found[0], {
+    root: tmp,
+    allowedSigners,
+    allowUnsigned: false,
+    skipBaseCommitCheck: true,
+    quiet: true
+  });
+  return !tamperedVerdict.ok && tamperedVerdict.errors.some((e) => e.includes('HASH MISMATCH'));
+});
+
+testCase('globToRegex_supports_windows_case_insensitive_matching_safely', () => {
+  const ciRegex = globToRegex('.Agents/Hooks.JSON', { caseInsensitive: true });
+  const csRegex = globToRegex('.Agents/Hooks.JSON', { caseInsensitive: false });
+  if (!ciRegex.test('.agents/hooks.json')) return 'caseInsensitive:true failed to match lowercase';
+  if (csRegex.test('.agents/hooks.json')) return 'caseInsensitive:false matched wrong case';
+
+  const nestedCi = matchAnyGlob(['scripts/hooks/**'], 'SCRIPTS/HOOKS/MF-PRETOOL-GUARD.MJS', { caseInsensitive: true });
+  const nestedCs = matchAnyGlob(['scripts/hooks/**'], 'SCRIPTS/HOOKS/MF-PRETOOL-GUARD.MJS', { caseInsensitive: false });
+  if (!nestedCi || nestedCs) return `matchAnyGlob case options failed: ci=${nestedCi} cs=${nestedCs}`;
+
+  // Ensure regex metacharacters remain safely escaped under caseInsensitive
+  const metaRe = globToRegex('src/(v1)+[a].ts', { caseInsensitive: true });
+  if (!metaRe.test('SRC/(V1)+[A].TS') || metaRe.test('src/v1a.ts')) {
+    return 'regex metacharacter escaping broken with caseInsensitive';
+  }
+  return true;
 });
 
 testCase('guardrail_files_allowed_only_with_signed_allow_guardrails_flag', () => {
@@ -575,7 +668,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 
 console.log(
   failed === 0
-    ? `\nALL ${passed} TESTS PASSED (Master Foundation v6.5.1 Suite)`
+    ? `\nALL ${passed} TESTS PASSED (Master Foundation v7.0.0 Suite)`
     : `\n${failed} OF ${passed + failed} TEST(S) FAILED`
 );
 process.exit(failed === 0 ? 0 : 1);

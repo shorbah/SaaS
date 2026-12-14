@@ -37,14 +37,16 @@ jobs:
           if grep -q -- '--signers-file' /tmp/mf-trusted/check-approval.mjs; then
             echo "VERIFIER_SCRIPT=/tmp/mf-trusted/check-approval.mjs" >> "$GITHUB_ENV"
           else
-            echo "Base branch predates v6.5.1 --signers-file; verifying against trusted base signers."
+            echo "Base branch predates --signers-file; verifying against trusted base signers."
             echo "VERIFIER_SCRIPT=scripts/check-approval.mjs" >> "$GITHUB_ENV"
           fi
           echo "TRUSTED_SIGNERS=/tmp/mf-trusted/allowed_signers.json" >> "$GITHUB_ENV"
 
-      - name: Regression tests & IDE rules parity check
+      - name: Full Master Foundation verification suite (Gate, Hooks, Skill Lint, Rules Parity)
         run: |
           node scripts/test-check-approval.mjs
+          node scripts/test-hooks.mjs
+          node scripts/skill-lint.mjs
           node scripts/generate-bundle.mjs --check-rules
 
       - name: Verify approvals, signatures, and anti-drift (using trusted base verifier)

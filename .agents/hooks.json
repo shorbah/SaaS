@@ -1,0 +1,25 @@
+{
+  "mf-pretool-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|read_file|view_file|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|grep_search|find_by_name|list_dir",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/hooks/mf-pretool-guard.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "mf-session-context": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ../scripts/hooks/mf-session-context.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}

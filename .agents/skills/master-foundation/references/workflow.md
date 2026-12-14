@@ -1,137 +1,56 @@
-# المسار الهندسي (Workflow)
+# Engineering Workflow
 
-يُطبَّق على مهام البرمجيات L2 وL3، مع تكييف عمق الإجراءات حسب المخاطر. L1 يأخذ ما يلزم فقط وL0 يتجاوز المسار الكامل. مهام المستندات والعروض والملفات غير البرمجية تتبع `deliverables.md` والمهارة المتخصصة مباشرة.
+Applies in full to `L2`/`L3` software tasks; adapt proportionally for `L1` and bypass full ceremony for `L0`. Non-code deliverables follow `deliverables.md`.
 
-## 0. الجاهزية (Pre-flight)
+## 1. Pre-flight & Exploration
 
-- تحقق من **وجود** ملف الإعدادات والمتغيرات المطلوبة دون قراءة قيمها (انظر `security.md`).
-- تأكد من أنك على فرع عمل وليس على `main` (انظر `git-and-environments.md`).
-- تأكد أن الأدوات/خوادم MCP اللازمة متاحة (مثل `plannotator` و `speckit`). إن لم تكن متاحة أو كانت البيئة بلا متصفح (Headless/SSH)، اعتمد البدائل المحددة في `skills-map.md`.
+- Check config/env variable **existence** only (never read secret values).
+- Confirm you are on a feature branch, not `main` (see `git-and-environments.md`).
+- Explore via targeted search (grep/symbol/file tree) and read full relevant files directly when context benefits; follow existing codebase types, naming, and patterns rather than inventing parallel abstractions.
 
-## 1. الفهم والاستكشاف
+## 2. Clarification & Planning (SDD)
 
-1. ابحث أولاً (grep، قائمة المجلدات، رسم العلاقات) لتحديد نطاق التأثير: موضعي أم مشترك (قاعدة بيانات/مكوّنات مشتركة).
-2. اقرأ الملفات المستهدفة وما يرتبط بها مباشرة. **قاعدة القراءة التدريجية:** ابدأ بالمقاطع ذات الصلة، واستخدم البحث عن الرموز والاستدعاءات لتحديد نطاق التغيير. للملفات الطويلة، ابدأ عادةً بمقطع تقريبي لا يتجاوز 150–200 سطر ثم وسّع النطاق عند الحاجة. هذا إرشاد وليس سقفاً: اقرأ الملف كاملاً عندما يكون صغيراً أو عندما يتطلب التغيير فهماً شاملاً. لا تكرر قراءة محتوى لم يتغير ولا تحتاج إليه.
-3. اتبع الأنماط والمصطلحات الموجودة (types، glossary). لا تخترع نمطاً موازياً.
+- Ask clarifying questions only when a missing requirement materially affects correctness or safety; use structured multi-choice questions (`ask_question`) when options are clear, and state reasonable defaults for minor details.
+- **Planning tiers:**
+  - **L3 Large (Full SDD):** `speckit-specify` → `speckit-clarify` → `speckit-plan` → `speckit-tasks` → `Plannotator RTL` + signed `APPROVAL.json` (`references/approval-protocol.md`).
+  - **L3 Medium (SDD-Lite):** Single unified plan `docs/plans/<name>.md` (goal, scope, risks, rollback) + signed `APPROVAL.json`.
+  - **L2-sensitive:** Show exact SQL/diff in chat and wait for explicit approval (`Chat Gate`).
+- **Live Progress & Anti-Drift:** After `APPROVAL.json` is sealed, **never** modify any sealed file under `specs/<name>/` (including `tasks.md` checkboxes). Track live progress with `update_steps` instead.
 
-## 2. التخطيط والأسئلة ومسار المواصفات (SDD)
+## 3. Live Documentation (`Context7`)
 
-- **قاعدة الأسئلة والاستيضاح:** لا تسأل إلا عن قرار جوهري لا يمكن استنتاجه بثقة من الكود ويؤثر مادياً في النتيجة أو السلامة. **الأصل هو طرح سؤال واحد فقط في كل مرة**؛ ويُسمح استثناءً بجمع حتى **3 أسئلة كحد أقصى في رسالة واحدة** فقط إذا كانت مستقلة تماماً وكان جمعها يوفر دورة محادثة كاملة.
-- استخدم افتراضات معقولة ومعلنة بدلاً من إيقاف العمل بسبب تفاصيل صغيرة. إذا كانت المواصفات كافية، ابدأ مباشرة.
-- **تدرج مسارات التخطيط**:
-  - **L3 الكبير (Full SDD)**: تطبيق دورة Spec Kit الكاملة للميزات المعقدة والأنظمة الجديدة.
-  - **L3 المتوسط (SDD-Lite)**: الاكتفاء بملف خطة موحد `docs/plans/<name>.md` يحدد الهدف والنطاق والمخاطر والتراجع، دون الحاجة لملفات العقود والبحوث الموسعة.
-  - **L2 الحساس (Lightweight Chat Gate)**: أي تعديل على (ترحيلات SQL، سياسات RLS، الصلاحيات، الدفع، المصادقة) يتطلب عرض الفروقات/الاستعلام في الشات مع طلب موافقة كتابية صريحة قبل أي تطبيق.
+Check up-to-date docs for the installed version via `Context7` when unsure of signatures or working with fast-moving/version-sensitive libraries (Next.js, Supabase, React, Clerk, Tailwind, etc.). Skip for pure refactoring, business logic, or already-verified APIs in the repo.
 
-- **مسار التخطيط والمواصفات (SDD Workflow)**:
-  1. **المواصفات (`speckit-specify`)**: توليد مسودة المتطلبات وحالات الاستخدام في `spec.md`.
-  2. **الاستيضاح (`speckit-clarify`)**: سد الفجوات عبر أسئلة مركزة مبنية على `spec.md` (أو `grill-me` كبديل استكشافي بسقف 3 أسئلة).
-  3. **التصميم والخطة (`speckit-plan`)**: توليد خطة التنفيذ `plan.md` ونماذج البيانات والعقود.
-  4. **بوابة الاعتماد الميكانيكية (Plannotator RTL Gate)**:
-     - عند اكتمال صياغة الخطة/المواصفة، يُلزم الوكيل بتشغيل أداة المراجعة البصرية المعربة فوراً بناتج خارج مجلد المواصفة:
-       `plannotator annotate <path-to-plan> --gate --json --result-file .mf/gate-result.json`
-     - يُختم الملف ويُحسب تجزئة SHA-256 للملفات المعتمدة (بواسطة المطور وبنطاق صريح إلزامي `--allowed-paths` مع توقيع Ed25519):
-       `node scripts/check-approval.mjs --seal specs/<name>/APPROVAL.json --from-result .mf/gate-result.json --approver <id> --sign-key ~/.mf/id_ed25519 --allowed-paths "<globs>" <ملفات...>`
-       *(في مهام تطوير ملفات الحراسة المستقلة فقط، يُضاف الخيار الصريح `--allow-guardrails` لختم الحقل `"allow_guardrails": true` ضمن الحمولة الموقّعة).*
-     - يُلزم الوكيل بالتحقق من وجود `APPROVAL.json` ومطابقة التوقيع وبصمة SHA-256 للملفات المعتمدة عبر:
-       `node scripts/check-approval.mjs`
-     - **دورة حياة المواصفات والأرشفة (`specs/archive/`):** بعد دمج ميزة L3 واكتمالها، يُنقل مجلدها إلى `specs/archive/<name>/`؛ يستمر `check-approval.mjs` في فحص سلامة توقيعها وبصمات ملفاتها لمنع التلاعب التاريخي، لكنه يعفيها من انتهاء الصلاحية (`expires_at`) ولا يدرج مسارات `allowed_paths` الخاصة بها في النطاق النشط للمستودع.
-     - **قاعدة منع الانحراف (Anti-Drift)**: أي تعديل يطرأ على الخطة أو اكتشاف حاجة لجدول جديد أو اعتمادية خارجية أثناء العمل، يُبطل الموافقة تلقائياً ويوقف التنفيذ حتى يُعتمد الفرق وتُعاد البوابة.
-     - **المخاطر المتبقية وبوابة الاعتماد**: سكربت `scripts/check-approval.mjs` يكشف الانحراف ويمنع الحالات غير المعتمدة، لكنه لا يثبت وجود موافقة بشرية بمفرده. الضمان الحقيقي هو حماية الفرع على GitHub واشتراط الفحص الآلي (*Required status check* للفحص `Verify Spec Approval Integrity & Anti-Drift`). وللمطور الوحيد، لا يُفعّل *Require review from Code Owners* لتعذّر مراجعة الشخص لنفسه، ويُعتمد فحص الـ status check مع توثيق هذا الخطر المتبقي.
-     - **عقد الاعتماد المقيّد بالنطاق والتوقيع الرقمي (`APPROVAL.json` Schema):**
-       يجب أن يتضمن ملف `APPROVAL.json` الحقول الإلزامية التالية التي يتحقق منها `scripts/check-approval.mjs` والـ CI:
-       - `approval_id`: معرّف فريد للموافقة (UUID).
-       - `decision`: (`approved` أو `approved-with-notes` فقط).
-       - `approver_id` & `approved_at`: هوية المطور المعتمد والطابع الزمني للإصدار.
-       - `repository_id` & `environment`: معرّف المستودع والبيئة المستهدفة لمنع إعادة استخدام الموافقة في مشروع آخر.
-       - `base_commit`: بصمة الـ Git Commit التي بُنيت عليها الخطة لمنع التنفيذ على شجرة كود متقادمة أو متعارضة.
-       - `spec_hashes`: بصمات SHA-256 لكافة ملفات مجلد المواصفة `specs/<name>/`.
-       - `allowed_paths`: مصفوفة مسارات محددة (Normalized Glob patterns) للملفات المسموح بتعديلها.
-       - `expires_at`: وقت انتهاء صلاحية الموافقة.
-       - `signature`: توقيع رقمي مشفر يثبت صدور الملف من المطور المخول.
-     - **شروط التوقيع الرقمي لملف الاعتماد (Canonical JSON Signing):**
-       لا يُخلط بين توقيع Git Commit وتوقيع ملف `APPROVAL.json`؛ يجب أن يخضع توقيع ملف الاعتماد للشروط الخمسة التالية:
-       1. يوقع المحتوى بصيغة قياسية موحدة (**Canonical JSON — RFC 8785**) لكافة حقول الاعتماد.
-       2. يُستثنى حقل `signature` في المستوى الجذري فقط من الحمولة التي يُحسب عليها التوقيع.
-       3. **عزل وحماية المفتاح الخاص (Threat Model الصريح):** يُحظر على الوكيل الوصول إلى `~/.mf/id_ed25519` أو استدعاؤه. ولتحقيق عزل تقني حقيقي (وليس سياسة فقط، خاصة على Windows/NTFS حيث لا يكفي `0o600`)، يُشفَّر المفتاح بكلمة مرور (`Encrypted PKCS#8 PEM` عبر `aes-256-cbc` كخيار افتراضي في `--generate-key`)، أو يُشغّل الوكيل داخل Sandbox معزول لا يرى مجلد `~/.mf/`.
-       4. يتحقق الـ CI من صحة التوقيع **كأول خطوة أمنية** (قبل فحص `base_commit`) باستخدام سكربت الفحص وقائمة المفاتيح الموثوقة المستخرجة من فرع الأساس (`origin/main`)، ويفشل بشكل مغلق (**Fail-Closed**) إن غاب `.mf/allowed_signers.json`.
-       5. يُرفض فوراً أي توقيع غير صالح، أو منتهي الصلاحية (`expires_at` للمواصفات النشطة)، أو صادر عن هوية غير مخولة.
-     - **فحص النطاق الشامل (Strict Scope Validation):**
-       يتحقق `check-approval.mjs` والـ CI من عدم تجاوز `allowed_paths` وفق تعريف تنفيذي صارم يشمل:
-       1. الملفات المتتبعة (Tracked) والمجهزة للالتزام (`--staged-only` في خطاف `pre-commit`) والملفات الجديدة غير المتتبعة (Untracked عبر `git status --porcelain -z -uall` بدعم كامل للمسافات والأسماء العربية).
-       2. الملفات المتجاهلة بواسطة Git (`Ignored`) لا تدخل شجرة الالتزام أصلاً، وتُضبط حمايتها عبر `.gitignore` وسياسات الأسرار والـ Sandbox (ولا يمسحها `git diff`).
-       3. الروابط الرمزية (**Symlinks**)، مع إلزامية حل الرابط وفحص **المسار الحقيقي لوجهة الرابط (Resolved Target Path)** وليس اسم الرابط الظاهري فقط.
-       4. تطبيع المسارات ورفض أي مسارات غير طبيعية أو محاولات خروج من جذر المستودع (`Path Traversal` عبر `../`) ومنع حقن الأوامر باستعمال `execFileSync` فقط.
-       5. الملفات المعاد تسميتها (Renamed) أو المحذوفة (Deleted)، ومنع تعديل أي ملف ضمن `GUARDRAIL_PATTERNS` حتى مع أنماط عامة مثل `**` إلا بتوقيع `"allow_guardrails": true` صريح.
-       6. التغييرات خارج المستودع عبر الأدوات أو السكربتات (تُضبط عبر `Change Surface Inventory`).
-       7. **توقيت الفحص الإلزامي:** يُجرى الفحص النهائي في الـ CI على **النسخة الفعلية المراد دمجها (Actual Merge Commit / Tree)** وليس الاكتفاء بفحص شجرة العمل المحلية في مرحلة سابقة، لمنع اختلاف الحالة بين لحظة الفحص ولحظة الدمج (TOCTOU).
-     - **حظر الختم الذاتي في بيئة بلا شاشة (Headless / SSH Anti-Spoofing):**
-       يُحظر قطعيّاً على الوكيل إنشاء أو تعديل `.mf/gate-result.json` أو `APPROVAL.json` أو تمرير قرار الموافقة بنفسه. في بيئات SSH/Headless، يعرض الوكيل الخطة ويتوقف؛ ويقوم **المطور حصراً** بتشغيل أمر الاعتماد وتوقيعه خارج سياق الوكيل.
-     - **مطابقة التنفيذ للمواصفات (Implementation Conformance):**
-       سلامة بصمة `APPROVAL.json` تثبت عدم انحراف الخطة (`Spec Integrity`)، لكنها لا تثبت اكتمال المتطلبات. يجب ربط كل متطلب في `spec.md` بمعيار قبول واختبار فعلي في `tasks.md` يتم التحقق من نجاحه قبل إعلان الإنجاز.
+## 4. Implementation & Pragmatic TDD
 
-- **جدول القرارات الحاسم (Decision Matrix)**:
+- **Logic, security, permissions, parsing, hooks, data transforms:** Write failing test first (`Red`), confirm failure, implement minimal passing code (`Green`), then clean up (`Refactor`).
+- **Bugfixes:** Add a regression test that fails before the fix and passes after.
+- **UI:** Verify visually and interactively in a real browser (decoupled Browser Evaluator / `impeccable`), not brittle mock unit tests.
+- **Trivial (`L0`):** Build/lint and inspect output; no ceremonial unit tests.
+- Build the smallest working slice first (YAGNI). Do not duplicate or stack redundant review passes when one focused gate covers the risk.
 
-| حالة الجلسة / القرار | السلوك الهندسي الإلزامي للوكيل |
-|:---|:---|
-| `"decision": "approved"` | تحقق من البصمة ثم تابع (الانتقال فوراً لتفكيك المهام عبر `speckit-tasks`). |
-| `"decision": "approved-with-notes"` | اعرض الملاحظات عليّ. ما كان سؤالاً اسألني عنه، وما كان تعليمة أدرجه في `tasks.md` بعد تأكيدي. |
-| `"decision": "feedback"` (طلب تعديل) | عدّل الخطة وأعد البوابة، بحد 3 دورات ثم التوقف. |
-| إغلاق / خطأ / مهلة (Dismissed / Error / Timeout) | توقف، ولا كتابة كود نهائياً؛ كتابة تقرير بما جرى وانتظار توجيه المطور. |
-| بيئة بلا متصفح (Headless / SSH / Subagent) | اكتشاف غياب الشاشة، توليد الخطة، عرضها داخل المحادثة كـ Artifact، وانتظار موافقة كتابية صريحة. |
+## 5. Quality Gates (Risk-Proportional)
 
-
-
-- **تفكيك المهام والتنفيذ المنضبط**:
-  - يتم تفكيك المهام عبر `speckit-tasks`، مع **اشتراط** أن تسبق مهام الاختبارات (TDD) مهام التنفيذ البرمجي في `tasks.md`.
-  - التنفيذ يتم عبر `speckit-implement` باتباع دورة Red -> Green -> Refactor.
-
-## 3. التوثيق الحي
-
-قبل كتابة كود يعتمد على مكتبة أو API خارجي: افحص التوثيق الحالي للإصدار **المثبّت فعلاً** (أداة التوثيق في `skills-map.md`). تأكد من التواقيع، والتغييرات الكاسرة، والدوال المهملة. لا تعتمد على الذاكرة في إصدارات المكتبات.
-
-تجاوز فقط إن لم تُستخدم مكتبات خارجية.
-
-## 4. البناء والاختبارات (حسب المخاطرة)
-
-- **منطق، أمان، صلاحيات، حسابات، تحويل بيانات**: اكتب الاختبار أولاً (Red → Green → Refactor). تأكد أنه **يفشل** قبل الإصلاح.
-- **إصلاح خلل**: اختبار انحدار يفشل قبل الإصلاح وينجح بعده.
-- **واجهة**: تحقق بصرياً/تفاعلياً (متصفح، لقطة شاشة، أو اختبار e2e للمسارات الحرجة). لا اختبارات وحدة صورية.
-- **تعديل شكلي بحت (L0)**: لا اختبارات، يكفي البناء والعرض.
-- اكتب أصغر شريحة تعمل، ثم كرّر. لا تبنِ ما لم يُطلب (YAGNI).
-
-## 5. بوابات الجودة
-
-طبّق الفحوصات المتناسبة مع المشروع ومخاطر التغيير. لا تفرض إعداداً مؤسسياً كاملاً على صفحة هبوط أو نموذج أولي صغير. لا تتجاوز فحصاً ضرورياً للسلامة أو لصحة السلوك لمجرد توفير التوكنز.
-
-| البوابة | ما تفحصه | البديل إن لم تتوفر المهارة |
+| Gate | Checks | Fallback |
 |:---|:---|:---|
-| كود نظيف | تكرار، كود ميت، تعقيد زائد، تسمية، فصل المسؤوليات | مراجعة ذاتية بقائمة قصيرة + lint |
-| اختبارات | هل تفشل فعلاً عند كسر السلوك؟ لا اختبارات بلا assertions أو تختبر الـ mocks فقط | مراجعة يدوية + (اختياري) كسر السلوك عمداً ورؤية الفشل |
-| توثيق | مطابقة README/تعليقات/تعريفات API للسلوك الفعلي | مراجعة ذاتية |
-| اختبار الواجهات | تحقق بصري وتفاعلي للمسارات الحرجة | تشغيل التطبيق محلياً وفحص المسار الرئيسي وحالات الخطأ والفراغ، أو اختبار e2e القائم، وإرفاق المخرجات |
-| أمان | `security.md` — القسم المناسب لنوع التغيير | قائمة الفحص في `security.md` |
+| Clean Code (`clean-code-guard`) | Clarity, duplication, dead code, separation of concerns | Focused self-review + lint |
+| Tests (`test-guard`) | Real behavioral assertions, failure sensitivity, no bloat | Manual check / mutation sanity |
+| Docs (`docs-guard`) | README/CLI/API docs match actual code, zero drift | Diff-against-source review |
+| UI (`webapp-testing` / `browser`) | Real flows, empty/error states, RTL, visual polish | Local run + interactive check |
+| Security (`security.md`) | Red lines, auth/RLS, input validation, egress | Checklist in `security.md` |
 
-ملاحظة: SOLID/DRY ليست أهدافاً بذاتها. إن تعارضت مع البساطة (YAGNI) فالبساطة تغلب.
+Simplicity (YAGNI) beats dogmatic SOLID/DRY abstraction.
 
-## 6. التحقق قبل إعلان الإنجاز
+## 6. Verification & Recovery
 
-1. شغّل الأوامر الفعلية: build، test، lint، typecheck (ما ينطبق على المشروع).
-2. أرفق المخرجات (أو مقتطفاً دالاً منها) في ردك.
-3. للواجهات: شغّل التطبيق وتحقق من المسار الرئيسي وحالات الخطأ والفراغ.
-4. اذكر صراحةً: ما تحققت منه، وما لم تتحقق منه، والفرضيات.
-5. **تقييد حجم المخرجات (Log Truncation):** لحماية نافذة السياق من التضخم، لا تلصق سجلات البناء أو الاختبارات الكاملة؛ أرفق فقط الأسطر الدالة على النتيجة النهائية (مثل آخر 15–20 سطراً أو ملخص الفشل).
-6. **بروتوكول إنعاش السياق (Context Refresh):** في مهام L3 الطويلة أو بعد حدوث ضغط تلقائي للمحادثة (Context Compaction)، يلتزم الوكيل بإعادة قراءة `SKILL.md` و `APPROVAL.json` و `tasks.md` قبل متابعة التعديل لضمان عدم نسيان القيود أو النطاق.
+1. Run real build, test, lint, typecheck, and approval checks as applicable.
+2. **Log Truncation:** Attach concise, meaningful output excerpts (final summary or failure lines) rather than pasting full logs.
+3. State explicitly what was verified, what was not verified, and any assumptions.
+4. **Context Refresh:** On long `L3` tasks or after conversation compaction, re-read `SKILL.md`, `APPROVAL.json`, and `tasks.md` before continuing edits.
+5. **Failure Recovery:** Diagnose the root cause and fix it cleanly; if repeated attempts stall without new signal, stop and report findings and options to the developer. Never silence tests, disable lint rules, add unjustified `@ts-ignore`/`any`, or weaken security to make a check pass.
 
-### عند الفشل
+## 7. Cross-Cutting Engineering Standards
 
-- أصلح السبب الجذري وأعد التشغيل. **حد أقصى 3 محاولات** لنفس الفشل، ثم توقف وقدّم تقريراً بما جرى وما جرّبته.
-- **يُمنع** لتمرير الفحوصات: تعديل أو حذف اختبار قائم لإخفاء الفشل، تعطيل قواعد lint، إضافة `@ts-ignore`/`any` للتحايل، تخفيف الأمان. إن كان الاختبار خاطئاً حقاً فاشرح السبب واطلب موافقة المطور.
-
-## 7. معايير عرضية
-
-- **معالجة الأخطاء**: لا تبتلع الأخطاء بصمت؛ كل Promise له معالجة؛ رسائل خطأ للمستخدم لا تكشف تفاصيل داخلية.
-- **الأنواع**: لا `any` بلا مبرر؛ تحقق وقت التشغيل عند حدود النظام.
-- **الأداء**: اعتماديات قليلة، تجنب تضخم الحزم، لا استعلامات N+1.
-- **الإتاحة**: راجع `ui-and-brand.md`.
-- **السجلات**: بلا أسرار وبلا بيانات شخصية.
+- **Errors:** Handle every async failure explicitly; return safe user-facing messages without leaking internals.
+- **Types & Boundaries:** Validate untrusted inputs at system boundaries; avoid unjustified `any`.
+- **Performance & Logs:** Prefer minimal dependencies, avoid N+1 queries, and keep all logs free of secrets and raw PII.

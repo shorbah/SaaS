@@ -1,41 +1,37 @@
-# Git والبيئات والفرض الآلي
+# Git, Environments, Worktrees & Mechanical Enforcement
 
-## 1. سير العمل
+## 1. Branch & Commit Workflow
 
-- في المستودعات المشتركة أو التغييرات غير البسيطة، استخدم فرعاً للمهمة (`feat/…`, `fix/…`) ولا تعدّل `main` مباشرة. في مشروع محلي تجريبي وتعديل L0 بسيط، لا تفرض إنشاء فرع إذا كان ذلك يضيف عبئاً بلا فائدة.
-- commits صغيرة برسائل واضحة. أنشئ **نقطة استرجاع** (commit) قبل أي تغيير واسع.
-- لا `push --force`. لا تعديل لتاريخ مشترك.
-- لا تدفع إلى `main` ولا تنشر للإنتاج. المطور يراجع ويدمج.
-- PR: وصف، ما تغيّر، ما اختُبر، المخاطر، خطة التراجع.
+- Use feature branches (`feat/...`, `fix/...`, `chore/...`) for shared repos and non-trivial changes; never edit `main` directly.
+- Keep commits small and atomic; create a checkpoint commit before broad refactors.
+- Never `git push --force` to shared branches, never push directly to `main`, and never deploy to production without explicit operational approval.
+- PRs summarize: what changed, what was verified (with concise outputs), risks, and rollback plan.
 
-## 2. البيئات
+## 2. Parallel Isolation (`Git Worktree` & `Conversation Forking`)
 
-| البيئة | الغرض | وصول الوكيل |
+- **Git Worktree:** When multiple agents or parallel tracks edit code concurrently, isolate each track in its own `git worktree` and branch so two agents never mutate overlapping `allowed_paths` in the same working tree. Re-verify `base_commit` and full scope after integration.
+- **Conversation Forking:** Fork conversations when exploring competing architectural hypotheses or running an independent audit/evaluation pass without polluting the primary implementation trajectory.
+
+## 3. Environments & Sandbox (`Request Review`)
+
+| Environment | Purpose | Agent Access |
 |:---|:---|:---|
-| local | تطوير | نعم |
-| preview/staging | مراجعة | محدود، بموافقة |
-| production | مستخدمون حقيقيون | **لا** بيانات اعتماد |
+| `local` | Development & testing | Yes (within workspace & sandbox) |
+| `preview` / `staging` | Integration review | Limited, explicit operational approval |
+| `production` | Live users | **Zero** credentials held by agent |
 
-- ملفات إعداد منفصلة لكل بيئة، بلا أسرار في المستودع.
-- لا تُشغّل الوكيل بحساب له صلاحيات الإنتاج.
+- Prefer **Request Review** sandbox / terminal confirmation policies alongside `.agents/hooks.json` so risky host commands (`egress`, destructive ops, outside-workspace writes) always require interactive developer confirmation.
 
-## 3. الفرض الآلي (لا تعتمد على النص وحده)
+## 4. Mechanical Enforcement Layers (CI Is the Trust Root)
 
-اقترح على المطور تفعيل ما يلي وساعده في إعداده:
-
-| الطبقة | الأداة |
+| Layer | Enforcement |
 |:---|:---|
-| صلاحيات تنفيذ الطرفية للوكيل | قوائم السماح/المنع في إعدادات الوكيل (امنع `rm -rf`, `git push --force`, `git reset --hard`, أوامر DB التدميرية) — راجع توثيق الأداة الحالي |
-| قبل الـ commit | gitleaks، formatter، lint، typecheck |
-| CI | lint + typecheck + tests + فحص أسرار + فحص ثغرات الاعتماديات + build |
-| حماية الفرع | منع الدفع المباشر لـ `main`، مراجعة إلزامية، CI ناجح |
-| حدود الهيكل | ESLint `no-restricted-imports` أو eslint-plugin-boundaries أو dependency-cruiser |
-| قاعدة البيانات | نسخ احتياطية دورية/PITR، وحساب خدمة للتطبيق بأقل صلاحيات |
+| Runtime Hooks (`.agents/hooks.json`) | `PreToolUse` (`mf-pretool-guard.mjs`) + `PreInvocation` (`mf-session-context.mjs`) |
+| Local `pre-commit` (`.githooks/pre-commit`) | Path-filtered fast tests + `check-approval.mjs --strict-scope --staged-only` |
+| GitHub Actions CI (**Tamper-Proof Trust Root**) | Full suite (`test-check-approval`, `test-hooks`, `skill-lint`, `check-rules`) + merge-tree verification against `origin/main` signers |
+| Branch Protection & `CODEOWNERS` | Protect `main`, require status checks, guard `.agents/hooks.json` & `.mf/**` |
+| Architecture & DB | Boundary lint rules, PITR backups, least-privilege app DB roles |
 
-- **حتمية التحقق في CI ومنع تعارض الوكلاء (CI Enforcement & Concurrency):**
-  - الخطافات المحلية (`Git Hooks`) هي خط دفاع أول فقط (لإمكانية تجاوزها بـ `--no-verify`). الحاجز الأمني الإلزامي هو فحص الـ CI المرتبط بنفس بصمة الـ Commit والنسخة النهائية المراد دمجها عبر `Required Status Checks`.
-  - عند تشغيل أكثر من وكيل بالتزامن (Multi-Agent Execution)، يُمنع عمل وكيلين على نفس نطاق الملفات (`allowed_paths`) في نفس الفرع؛ يُعزل كل وكيل في فرع/شجرة عمل مستقلة (`Git Worktree`) مع التحقق من `base_commit` وإعادة فحص المطابقة الشاملة بعد الدمج.
+## 5. Keeping `AGENTS.md` Lean
 
-## 4. إعداد AGENTS.md
-
-اجعله قصيراً (10–15 سطراً) ويشير للمهارة بدل نسخ قواعدها (تكرار القواعد يسبب انحرافاً بين النسخ). الكتلة الموصى بها في `README.md` أدناه.
+Keep `AGENTS.md` concise (10–15 lines) and synchronized across all IDE rule files via `node scripts/generate-bundle.mjs --sync-rules` / `--check-rules`.

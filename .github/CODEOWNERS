@@ -1,6 +1,7 @@
-# Master Foundation Guardrail & Approval Ownership (v6.5.1)
+# Master Foundation Guardrail & Approval Ownership (v7.0.0)
 specs/**/APPROVAL.json @shorbah
 .mf/** @shorbah
+.agents/hooks.json @shorbah
 scripts/** @shorbah
 .github/** @shorbah
 .githooks/** @shorbah

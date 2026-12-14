@@ -1,52 +1,32 @@
-# الهيكل وعزل الميزات وأنواع المشاريع
+# Architecture, Feature Isolation & Project Profiles
 
-## 0. الأسبقية
+## 1. Precedence
 
-**اتبع بنية المشروع القائمة أولاً.** ما يلي افتراضات للمشاريع الجديدة أو عند طلب إعادة الهيكلة.
+**Follow existing project structure first.** Guidelines below are defaults for greenfield work or explicit refactors.
 
-## 1. عزل الميزات
+## 2. Feature Isolation
 
-كل ميزة ذات منطق/واجهة مستقلة تعيش في شريحة واحدة بواجهة عامة واحدة. مثال (TypeScript):
+Keep cohesive domain features in a vertical slice with a single public entry point:
 
-```
+```text
 src/features/<name>/
-├── index.ts        # الواجهة العامة الوحيدة
+├── index.ts        # Only public surface
 ├── components/  hooks/  services/
 ├── types.ts
 └── __tests__/
 ```
 
-للميزة الصغيرة: `index.ts` + `__tests__/` فقط. لا تنشئ مجلدات فارغة.
+For small features, `index.ts` + `__tests__/` is enough; never create empty folders.
 
-**الحدود:**
-- ✅ استيراد من `@/features/<name>` (index) ومن `shared/` فقط.
-- ❌ استيراد عميق من ملفات داخلية لميزة أخرى.
-- إن احتاجت ميزة شيئاً من أخرى: صدّره صراحة من `index.ts` أو انقله إلى `shared/`.
-- فضّل التصدير الصريح (`export { X } from './X'`) على `export *` لتجنب تضخم الحزم.
-- المكوّن الذي تستخدمه صفحة واحدة يبقى مع صفحته. تغيير سطرين لا يحتاج شريحة.
-- **افرض الحدود بأداة** (انظر `git-and-environments.md`)، فالنص وحده لا يكفي.
+- Import only from `@/features/<name>` (public index) and `shared/` — avoid deep cross-feature imports.
+- Prefer explicit named exports (`export { X } from './X'`) over `export *` to preserve tree-shaking.
+- Keep single-page components alongside their page; a two-line helper does not need a slice.
+- Enforce module boundaries with linter/tooling (`git-and-environments.md`), not prose alone.
 
-## 2. أنواع المشاريع (يمكن دمجها)
+## 3. Project Profiles (Composable)
 
-### تطبيق ويب كامل (Full-stack)
-- عزل الميزات + `security.md` + `data-and-migrations.md`.
-- تصميم متجاوب. لغة الواجهة واتجاهها (RTL/LTR) **إعداد للمشروع** يُحدَّد في `DESIGN.md`.
-- هرم الحالة: `URL` ← حالة المكوّن المحلية ← كاش الخادم ← مخزن الواجهة العام (لا يكون مصدراً وحيداً لبيانات الخادم).
-
-### تطبيق جوال/سطح مكتب
-- تخزين الرموز في مخزن النظام الآمن (Keychain/Keystore/SecureStore).
-- المساحات الآمنة، الروابط العميقة، الوضع غير المتصل، والتحديثات الهوائية دون كسر الإصدار الثنائي.
-- هرم الحالة: التنقل ← حالة الشاشة ← كاش الخادم/الأوفلاين ← مخزن عام.
-- لا أسرار داخل التطبيق: كل ما في الحزمة يمكن استخراجه.
-
-### خدمة خلفية / API
-- مخططات تحقق عند كل endpoint، فصل منطق الأعمال عن طبقة النقل.
-- تحديد معدل الطلبات، سجلات منظّمة بلا أسرار.
-- حذف منطقي، وفحص الملكية في كل مورد.
-
-### مكتبة / أداة CLI
-- واجهة عامة صغيرة، اعتماديات قليلة، تغطية اختبارات أعلى (يستخدمها غيرك)، توافق عبر الأنظمة، وإصدارات دلالية (semver).
-
-### موقع عام / توثيق
-- Core Web Vitals، إتاحة، SEO.
-- إن جمع بيانات زوار (نماذج، تحليلات، كوكيز): إشعار وموافقة.
+- **Full-Stack Web App:** Feature isolation + `security.md` + `data-and-migrations.md`. Language and direction (`RTL`/`LTR`) are project settings defined in `DESIGN.md`; use CSS logical properties (`ms-`, `pe-`, `start-`, `end-`). State hierarchy: `URL` → local component state → server cache → global UI store (never duplicate server truth).
+- **Mobile / Desktop App:** Store tokens in OS secure storage (Keychain/Keystore/SecureStore). Respect safe areas, deep links, offline modes, and OTA compatibility. Never embed secrets in client bundles.
+- **Backend Service / API:** Schema validation on every endpoint, business logic decoupled from transport, rate limiting, structured secret-free logs, soft delete, and per-resource ownership checks.
+- **Library / CLI Tool:** Small public API, minimal dependencies, strong cross-platform tests, and semantic versioning.
+- **Public Site / Docs:** Core Web Vitals, accessibility, SEO, plus consent notice whenever collecting forms, analytics, or cookies.

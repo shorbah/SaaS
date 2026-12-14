@@ -1,57 +1,43 @@
-# البيانات، الحذف، الترحيلات، الخصوصية
+# Data, Destructive Operations, Migrations & Privacy
 
-## 1. العمليات التدميرية
+## 1. Destructive Operations (Explicit Written Approval + Impact First)
 
-**تحتاج موافقة كتابية صريحة من المطور + عرض الأثر قبل التنفيذ:**
-
-| الفئة | أمثلة |
+| Category | Examples Requiring Explicit Approval |
 |:---|:---|
-| قاعدة البيانات | `DROP`, `TRUNCATE`, `DELETE` بلا `WHERE` أو على نطاق واسع، حذف أعمدة/جداول، `prisma migrate reset`, `supabase db reset`, `db push --force` |
-| الملفات | `rm -rf` خارج مجلدات مؤقتة/ناتج البناء، `find ... -delete` |
-| Git | `git reset --hard`, `git clean -fd`, `git push --force`, حذف فروع بعيدة، إعادة كتابة التاريخ |
-| الحاويات والسحابة | `docker volume prune`, `docker system prune`, حذف bucket/مورد سحابي |
+| Database | `DROP`, `TRUNCATE`, unbounded `DELETE`, dropping columns/tables, `prisma migrate reset`, `supabase db reset`, `db push --force` |
+| Filesystem | `rm -rf` / `Remove-Item -Recurse` / `rd /s` / `del /s` outside temp/build dirs, `find ... -delete` |
+| Git | `git reset --hard`, `git clean -fd`/`-fdx`, `git push --force`/`-f`, `git branch -D`, remote branch delete, history rewrite |
+| Containers & Cloud | `docker volume rm`/`prune`, `docker system prune`, `terraform destroy`, bucket/cloud resource deletion |
 
-**مسموح دون سؤال** (غير تدميري في بيانات المطور): حذف ملفات مؤقتة أنشأتها أنت في هذه الجلسة، ومجلدات الناتج القابلة لإعادة التوليد (`dist`, `.next`, `node_modules`).
+**Permitted without extra confirmation:** Removing temporary files you created in the current session, or regenerable build caches (`node_modules`, `dist`, `.next`) inside workspace roots.
 
-### حسب البيئة
+### Environment Boundaries
 
-| البيئة | القاعدة |
-|:---|:---|
-| محلية مؤقتة (بيانات اختبار) | إعادة الضبط بعد تأكيد المطور |
-| مشتركة (staging/preview) | ممنوع دون موافقة صريحة |
-| إنتاج | **الوكيل لا يملك بيانات اعتمادها أصلاً** |
+- **Local disposable (test data):** Reset only after developer confirmation.
+- **Shared (staging / preview):** Forbidden without explicit operational approval.
+- **Production:** Agents must never hold production credentials; stop and alert the developer if connected to a non-local target.
 
-إن اكتشفت أنك متصل ببيئة غير محلية، توقف وأخبر المطور.
+## 2. Soft Delete by Default
 
-## 2. الحذف المنطقي هو الافتراضي
+User-initiated deletes in application code default to `deleted_at = now()` or `status = 'archived'`, excluded by default queries/views. Soft delete retains data and does **not** satisfy statutory erasure requests.
 
-حين يطلب المستخدم "حذف" داخل التطبيق: `deleted_at = now()` أو `status = 'archived'`.
+## 3. Personal Data Erasure (PDPL / GDPR Guidance)
 
-- كل الاستعلامات تستثني المحذوف افتراضياً (Scope/View).
-- تذكّر: الحذف المنطقي **يُبقي البيانات** ولا يحقق طلب المسح النظامي.
+> Technical guidance only, not legal advice; confirm statutory retention with counsel.
 
-## 3. مسح البيانات الشخصية (الحق في المحو)
+- **Anonymization:** Irreversibly clear direct identifiers (name, email, phone, address, external IDs) while keeping row integrity for FKs/metrics; record `anonymized_at`.
+- **Re-identification Risk:** Audit and generalize/clear quasi-identifiers (exact timestamps, geolocation, transaction trails) and include backups, logs, analytics, and third-party processors in retention/erasure policies.
+- **Encryption ≠ Anonymization:** Key-reversible encryption is pseudonymization only.
+- **Hard Delete:** Executed via reviewed scheduled retention jobs approved by the developer, never unilaterally by an agent. Support user data export and explicit consent tracking.
 
-> هذا إرشاد تقني، وليس استشارة قانونية. راجع مختصاً بخصوص PDPL/GDPR ومدد الاحتفاظ الإلزامية.
+## 4. Database Migrations
 
-- **التجهيل (Anonymization)**: تفريغ الحقول المعرِّفة (اسم، بريد، هاتف، عناوين، معرّفات خارجية) بقيم لا يمكن عكسها، مع الإبقاء على الصف للحفاظ على سلامة المفاتيح الأجنبية والإحصاءات. سجّل `anonymized_at`.
-- **تقييم مخاطر إعادة تحديد الهوية (Re-identification Risk Assessment):** لا تصف البيانات بأنها مجهولة الهوية لمجرد مسح المعرّفات المباشرة (الاسم، البريد، الهاتف)؛ افحص "السمات شبه المعرِّفة" (Quasi-identifiers مثل: التواريخ الدقيقة، الموقع الجغرافي، سجل المعاملات) وقم بتعميمها أو تفريغها، مع شمول السجلات والتحليلات والنسخ الاحتياطية ضمن سياسة الاحتفاظ والمحو.
-- **التشفير ليس تجهيلاً**: البيانات المشفرة قابلة للاستعادة بالمفتاح، فهي pseudonymization فقط.
-- **الحذف الفعلي** مقبول (وأحياناً مطلوب) حين تقرره سياسة احتفاظ يعتمدها المطور، ويُنفَّذ عبر مهمة مجدولة مراجَعة، وليس بقرار من الوكيل منفرداً.
-- لا تنسَ النسخ الاحتياطية والسجلات والتحليلات ومزوّدي الطرف الثالث.
-- دعم تصدير بيانات المستخدم، وجمع الموافقة الصريحة، وتحديد فترات الاحتفاظ.
+1. Display and review generated SQL before running any migration.
+2. Confirm a backup or restore point exists; test locally or on a DB branch first.
+3. Prefer **expand → migrate → contract** over destructive in-place column drops/type changes.
+4. Any new table storing private data MUST ship with `deleted_at`, RLS/scoping, and an isolation test in the same migration.
+5. Document a concrete rollback plan.
 
-## 4. الترحيلات (Migrations)
+## 5. Audit Logs
 
-قبل أي ترحيل:
-1. اعرض SQL الناتج للمطور وراجعه (لا تشغّل ترحيلاً لم تقرأ نصه).
-2. تأكد من وجود نسخة احتياطية أو نقطة استرجاع.
-3. جرّبه على بيئة محلية/فرع قاعدة بيانات أولاً.
-4. فضّل نمط **expand → migrate → contract**: أضف الجديد، انقل البيانات، وبعد التأكد (في ترحيل لاحق وبموافقة) احذف القديم.
-5. تغييرات الأعمدة التدميرية (حذف/تغيير نوع) تحتاج موافقة صريحة.
-6. الجدول الجديد الذي يحوي بيانات خاصة: `deleted_at` + RLS/نطاق + اختبار العزل في نفس الترحيل.
-7. أضف خطة تراجع (Rollback) مكتوبة.
-
-## 5. سجل التدقيق
-
-جدول إضافة فقط (`INSERT`)، بلا `UPDATE/DELETE` عبر الصلاحيات، وبلا أسرار أو PII خام.
+Append-only (`INSERT` only, no `UPDATE`/`DELETE` grants), free of secrets and raw PII.
